@@ -1,0 +1,29 @@
+services:
+  # SQL Server 2022 (Developer edition). The API talks to it when
+  # Database__Provider=SqlServer. The password below is a local-dev
+  # placeholder — change it before any shared use.
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "Veloce-Dev-2026!"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - veloce-sqlserver-data:/var/opt/mssql
+
+  # The API. Defaults to SQLite (veloce.db inside the container); set
+  # Database__Provider=SqlServer to switch to the sqlserver service.
+  api:
+    build: .
+    environment:
+      Database__Provider: SqlServer
+      ConnectionStrings__SqlServer: "Server=sqlserver,1433;Database=veloce;User Id=sa;Password=Veloce-Dev-2026!"
+    ports:
+      - "5000:5000"
+    depends_on:
+      - sqlserver
+
+volumes:
+  veloce-sqlserver-data:

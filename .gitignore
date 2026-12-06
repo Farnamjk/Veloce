@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Databases (SQLite dev/test files)
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets / local env (never commit)
+.env
+.env.*
+
+# Logs
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
