@@ -500,7 +500,10 @@ Copy these BankCore conventions (read
   not exist in 6.9.0) or a DocumentFilter (does not compile).
 - `public partial class Program {}` for WebApplicationFactory tests.
 - `appsettings.json`: `Jwt` (Issuer `Veloce`, Audience `VeloceClients`,
-  Key `Veloce-Demo-Key-Change-This-In-Production-0123456789abcdef`),
+  Key `Veloce-Demo-Key-Change-This-In-Production-0123456789abcdef` —
+  DEV-ONLY default, public in the repo; a public deploy MUST override it
+  with a strong random key via the `Jwt__Key` env var, and the API refuses
+  to start in `Production` with the dev default still in place),
   `ConnectionStrings.Default = Data Source=veloce.db`,
   `ConnectionStrings.SqlServer = Server=localhost,1433;Database=veloce;User Id=sa;Password=<redacted>`,
   `Database.Provider = Sqlite`, `Urls = http://localhost:5000`,
@@ -510,7 +513,12 @@ Copy these BankCore conventions (read
   orders for the demo customer (one `Delivered`, one `In production`)
   so order history/tracking is visible immediately.
 - Demo logins: `admin@veloce.local` / `Admin123!` (Admin) ·
-  `user@veloce.local` / `User123!` (Customer).
+  `user@veloce.local` / `User123!` (Customer). These are local-dev
+  defaults, overridable via `Seed:AdminPassword` / `Seed:CustomerPassword`
+  (env vars `Seed__AdminPassword` / `Seed__CustomerPassword`); a public
+  deploy MUST set strong random values before the first start. The
+  override only applies when the user is first created — an existing
+  database keeps the password it was seeded with.
 - xUnit tests (WebApplicationFactory or service-level): auth (register /
   login / refresh / wrong password 401), catalog filters + pagination,
   cart add/update/remove + stock validation, configurator price math

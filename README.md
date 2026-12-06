@@ -96,6 +96,46 @@ Docker (API + SQL Server 2022) — **not verified on this Linux VM**
 docker compose up --build
 ```
 
+## Public demo deployment
+
+The defaults in `appsettings.json` are **local-dev only** and are public in
+this repo: the JWT signing key is a known dev default and the seeded demo
+passwords are `Admin123!` / `User123!`. A public deploy MUST override them
+with strong random values via environment variables **before the first
+start** — the API refuses to start in `Production` with the dev-default JWT
+key still in place.
+
+```powershell
+# Generate a strong random JWT key (at least 32 characters; 48+ recommended)
+# PowerShell:
+-join ((48..57) + (65..90) + (97..122) | Get-Random -Count 48 | ForEach-Object { [char]$_ })
+# Linux/macOS:
+openssl rand -base64 48
+
+$env:ASPNETCORE_ENVIRONMENT = "Production"
+$env:Jwt__Key = "<the generated key>"
+$env:Seed__AdminPassword = "<strong random admin password>"
+$env:Seed__CustomerPassword = "<strong random customer password>"
+# plus your frontend origin (replaces the first CORS entry; the localhost
+# entries from appsettings.json stay unless you also override __1..__3 —
+# harmless for a demo, since CORS only constrains browsers):
+$env:Cors__AllowedOrigins__0 = "https://your-frontend-host"
+dotnet run --project src/Veloce.Api
+```
+
+Notes:
+
+- `Jwt__Key` overrides `Jwt:Key` for both signing and validation (both read
+  it through ASP.NET Core configuration). Never commit the real key.
+- `Seed__AdminPassword` / `Seed__CustomerPassword` override the seeded demo
+  passwords — but only when the users are **first created**. A database that
+  already exists keeps the password it was seeded with, so set these before
+  the very first start (or delete `veloce.db` / start with a fresh database).
+- The seeded demo logins stay overridable, not removed: with no env vars set,
+  local dev works exactly as before (`Admin123!` / `User123!`).
+- The checkout is a sandbox (no real money); card numbers are never sent,
+  logged, or stored — only the last 4 digits.
+
 ## Demo logins
 
 | Account | Email | Password | Role |

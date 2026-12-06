@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Veloce.Application.Interfaces;
 using Veloce.Domain.Entities;
 using Veloce.Infrastructure.Persistence;
@@ -9,11 +10,18 @@ namespace Veloce.Infrastructure.Persistence.Seed;
 /// Seeds the catalog, configurator, vehicles, demo users and demo orders
 /// from SPEC §2. Idempotent: every part checks for existing rows first,
 /// so re-running startup never duplicates data.
-/// Demo logins: admin@veloce.local / Admin123! (Admin),
+/// Demo logins (local dev defaults): admin@veloce.local / Admin123! (Admin),
 /// user@veloce.local / User123! (Customer).
+/// The seeded passwords are overridable via configuration —
+/// Seed:AdminPassword / Seed:CustomerPassword (env vars Seed__AdminPassword
+/// / Seed__CustomerPassword) — and a public deploy MUST set strong random
+/// values. The override only applies when the user is first created; an
+/// existing database keeps the password it was seeded with.
 /// </summary>
-public class DbSeeder(AppDbContext db, IPasswordHasher hasher)
+public class DbSeeder(AppDbContext db, IPasswordHasher hasher, IConfiguration configuration)
 {
+    private string AdminPassword => configuration["Seed:AdminPassword"] is { Length: > 0 } p ? p : "Admin123!";
+    private string CustomerPassword => configuration["Seed:CustomerPassword"] is { Length: > 0 } p ? p : "User123!";
     public async Task SeedAsync(CancellationToken ct = default)
     {
         await SeedCategoriesAsync(ct);
@@ -373,7 +381,7 @@ public class DbSeeder(AppDbContext db, IPasswordHasher hasher)
             {
                 Name = "Veloce Admin",
                 Email = "admin@veloce.local",
-                PasswordHash = hasher.Hash("Admin123!"),
+                PasswordHash = hasher.Hash(AdminPassword),
                 Role = UserRole.Admin
             });
         }
@@ -385,7 +393,7 @@ public class DbSeeder(AppDbContext db, IPasswordHasher hasher)
             {
                 Name = "Demo Customer",
                 Email = "user@veloce.local",
-                PasswordHash = hasher.Hash("User123!"),
+                PasswordHash = hasher.Hash(CustomerPassword),
                 Role = UserRole.Customer
             };
             db.Users.Add(demoUser);

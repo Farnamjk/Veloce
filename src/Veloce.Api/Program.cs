@@ -90,6 +90,16 @@ try
     var jwtKey = jwt["Key"];
     if (string.IsNullOrWhiteSpace(jwtKey))
         throw new InvalidOperationException("Jwt:Key is missing from configuration (appsettings.json).");
+    // The appsettings.json value is a dev-only default, publicly visible in
+    // the repo. A public deploy MUST set a strong random key via the Jwt__Key
+    // env var; refuse to start in Production with the dev default still in
+    // place, so a forgotten override fails loudly instead of silently
+    // leaving every token forgeable. Local dev (Development) is unaffected.
+    const string devDefaultJwtKey = "Veloce-Demo-Key-Change-This-In-Production-0123456789abcdef";
+    if (builder.Environment.IsProduction() && jwtKey == devDefaultJwtKey)
+        throw new InvalidOperationException(
+            "Refusing to start in Production with the dev-default Jwt:Key. " +
+            "Set a strong random key via the Jwt__Key environment variable.");
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer(options =>
         {
